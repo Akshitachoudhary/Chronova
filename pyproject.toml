@@ -1,0 +1,31 @@
+[project]
+name = "internet-time-machine"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Akshitachoudhary", email = "153635188+Akshitachoudhary@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.1",
+    "langchain>=1.5.2",
+    "langchain-google-genai>=4.5.4",
+    "langchain-groq>=1.2.1",
+    "langgraph>=1.2.25",
+    "langsmith>=0.16.8",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "tavily-python>=0.8.5",
+    "uvicorn>=0.55.0",
+]
+
+[project.scripts]
+internet-time-machine = "internet_time_machine:main"
+
+[build-system]
+requires = ["uv_build>=0.12.0,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
