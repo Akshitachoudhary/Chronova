@@ -17,15 +17,23 @@ dependencies = [
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
     "tavily-python>=0.8.5",
+    "trafilatura>=2.4.0",
     "uvicorn>=0.55.0",
 ]
 
 [project.scripts]
-internet-time-machine = "internet_time_machine:main"
+internet-time-machine = "app.ingest.collect:main"
 
 [build-system]
 requires = ["uv_build>=0.12.0,<0.13.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "app"
+module-root = ""
+
+[dependency-groups]
+dev = ["pytest>=8.0.0"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

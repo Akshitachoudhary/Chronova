@@ -95,6 +95,12 @@ class ExtractionResult(BaseModel):
     events: list[EventClaim] = Field(default_factory=list)
 
 
+class ExtractionValidation(BaseModel):
+    """Validated claims plus date concerns that need human review."""
+    events: list[EventClaim] = Field(default_factory=list)
+    date_issues: dict[str, list[str]] = Field(default_factory=dict)
+
+
 # ---------- validation helpers (plain Python, no LLM) ----------
 
 def _normalize(text: str) -> str:
@@ -125,3 +131,23 @@ def check_date_plausibility(claim: EventClaim, source: SourceRecord) -> list[str
     if claim.event_date and claim.event_date.year < 2000:
         issues.append("event_date before 2000 is unusual for AI/software topics")
     return issues
+
+
+def validate_extraction(result: ExtractionResult, source: SourceRecord) -> ExtractionValidation:
+    """Mark unsupported quotes and collect date concerns for every extracted claim.
+
+    Unsupported claims remain in the result with evidence_verified=False so callers
+    can inspect or filter them explicitly. Date plausibility findings are warnings.
+    """
+    validated_events: list[EventClaim] = []
+    date_issues: dict[str, list[str]] = {}
+    for claim in result.events:
+        if claim.source_id != source.id:
+            raise ValueError(f"claim {claim.id} references a different source")
+        verified = verify_evidence_span(claim, source)
+        validated = claim.model_copy(update={"evidence_verified": verified})
+        validated_events.append(validated)
+        issues = check_date_plausibility(claim, source)
+        if issues:
+            date_issues[claim.id] = issues
+    return ExtractionValidation(events=validated_events, date_issues=date_issues)
