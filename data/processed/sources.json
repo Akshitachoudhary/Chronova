@@ -1,0 +1,20 @@
+[
+  {
+    "id": "1c03b93dffcf4f7e8ab8e4b0525a1afa",
+    "url": "https://arxiv.org/abs/2005.11401",
+    "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+    "publisher": "arXiv.org",
+    "published_at": "2020-05-22",
+    "retrieved_at": "2026-12-06T13:37:15.527785Z",
+    "source_type": "paper"
+  },
+  {
+    "id": "2cb1ee4c1eb44e669087de593b1dfa9a",
+    "url": "https://www.newsletter.swirlai.com/p/the-evolution-of-modern-rag-architectures",
+    "title": "The evolution of Modern RAG Architectures.",
+    "publisher": "SwirlAI Newsletter",
+    "published_at": "2025-04-07",
+    "retrieved_at": "2026-12-06T13:37:48.355782Z",
+    "source_type": "other"
+  }
+]

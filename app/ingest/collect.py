@@ -4,7 +4,7 @@ app/ingest/collect.py
 Step 3: search the web (Tavily), fetch each page, extract clean text
 (trafilatura), and save SourceRecord JSON files to data/raw/.
 
-Run from any directory:
+Run from the project root:
     uv run python -m app.ingest.collect --max-sources 10
     uv run python -m app.ingest.collect -q "history of retrieval augmented generation" --max-sources 5
 """
@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import re
 from datetime import date
 from pathlib import Path
 from typing import Optional
@@ -26,8 +27,7 @@ from app.schemas.models import SourceRecord, SourceType
 
 load_dotenv()
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-RAW_DIR = PROJECT_ROOT / "data" / "raw"
+RAW_DIR = Path("data/raw")
 MIN_CHARS = 500          # skip pages with almost no text
 MAX_CHARS = 60_000       # keep a sane upper bound per source
 
@@ -65,6 +65,17 @@ def parse_date(value: Optional[str]) -> Optional[date]:
         return None
 
 
+def arxiv_date(html: str) -> Optional[date]:
+    """arXiv abs pages carry the first-submission date in a citation_date meta tag."""
+    m = re.search(r'name="citation_date"\s+content="(\d{4})/(\d{2})/(\d{2})"', html)
+    if not m:
+        return None
+    try:
+        return date(int(m[1]), int(m[2]), int(m[3]))
+    except ValueError:
+        return None
+
+
 def fetch_source(url: str) -> Optional[SourceRecord]:
     downloaded = trafilatura.fetch_url(url)
     if not downloaded:
@@ -75,17 +86,20 @@ def fetch_source(url: str) -> Optional[SourceRecord]:
     if not text or len(text) < MIN_CHARS:
         return None
     meta = trafilatura.extract_metadata(downloaded)
+    published = parse_date(meta.date if meta else None)
+    if "arxiv.org" in url:
+        published = arxiv_date(downloaded) or published
     return SourceRecord(
         url=url,
         title=(meta.title if meta and meta.title else url),
         publisher=(meta.sitename if meta else None) or urlparse(url).netloc,
-        published_at=parse_date(meta.date if meta else None),
+        published_at=published,
         source_type=classify_source(url),
         content=text[:MAX_CHARS],
     )
 
 
-def collect(queries: list[str], max_sources: int) -> list[SourceRecord]:
+def collect(queries: list[str], max_sources: int, urls: list[str] | None = None) -> list[SourceRecord]:
     api_key = os.getenv("TAVILY_API_KEY")
     if not api_key:
         raise SystemExit("TAVILY_API_KEY is missing. Add it to your .env file.")
@@ -94,6 +108,18 @@ def collect(queries: list[str], max_sources: int) -> list[SourceRecord]:
     seen_urls: set[str] = set()
     seen_hashes: set[str] = set()
     sources: list[SourceRecord] = []
+
+    # Seed URLs first (primary sources you chose by hand, e.g. arXiv papers)
+    for url in urls or []:
+        url = url.split("#")[0].rstrip("/")
+        seen_urls.add(url)
+        src = fetch_source(url)
+        if src is None:
+            print(f"  - seed skipped (no usable text): {url}")
+            continue
+        seen_hashes.add(hashlib.sha256(src.content[:5000].encode()).hexdigest())
+        sources.append(src)
+        print(f"  * seed {src.published_at or 'no-date'} | {src.source_type.value:13} | {src.title[:70]}")
 
     for query in queries:
         if len(sources) >= max_sources:
@@ -124,27 +150,24 @@ def collect(queries: list[str], max_sources: int) -> list[SourceRecord]:
     return sources
 
 
-def save(sources: list[SourceRecord], output_dir: Path = RAW_DIR) -> None:
-    output_dir.mkdir(parents=True, exist_ok=True)
+def save(sources: list[SourceRecord]) -> None:
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
     for s in sources:
-        (output_dir / f"{s.id}.json").write_text(s.model_dump_json(indent=2), encoding="utf-8")
-    print(f"\nSaved {len(sources)} sources to {output_dir}/")
+        (RAW_DIR / f"{s.id}.json").write_text(s.model_dump_json(indent=2), encoding="utf-8")
+    print(f"\nSaved {len(sources)} sources to {RAW_DIR}/")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Collect sources for a topic")
     parser.add_argument("-q", "--query", action="append",
                         help="search query (repeatable). Defaults to a RAG query set.")
+    parser.add_argument("-u", "--url", action="append",
+                        help="seed URL to fetch directly (repeatable), e.g. an arXiv abs page")
     parser.add_argument("--max-sources", type=int, default=10)
-    parser.add_argument("--output-dir", type=Path, default=RAW_DIR,
-                        help=f"directory for source JSON files (default: {RAW_DIR})")
     args = parser.parse_args()
 
-    if args.max_sources < 1:
-        parser.error("--max-sources must be at least 1")
-    sources = collect(args.query or DEFAULT_QUERIES, args.max_sources)
-    output_dir = args.output_dir if args.output_dir.is_absolute() else PROJECT_ROOT / args.output_dir
-    save(sources, output_dir)
+    sources = collect(args.query or DEFAULT_QUERIES, args.max_sources, args.url)
+    save(sources)
 
 
 if __name__ == "__main__":

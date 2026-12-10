@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internet Time Machine</title>
+<style>
+:root{--ground:#0f2540;--ground2:#163453;--chalk:#e8eef4;--mute:#9db6cc;--line:#3d5f82;--amber:#f2b441;--cyan:#7fd0e8}
+*{box-sizing:border-box}
+html{background:var(--ground)}
+body{margin:0;color:var(--chalk);background:var(--ground);font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-size:18px;line-height:1.65}
+.wrap{max-width:62rem;margin:0 auto;padding:2rem 1.25rem 5rem}
+a{color:var(--cyan)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;color:var(--mute);font-size:.95rem}
+.load{background:none;border:1px solid var(--line);padding:.35rem .9rem;border-radius:2px}
+.load:hover{border-color:var(--cyan)}
+.banner{margin:1.2rem 0 0;padding:.6rem 1rem;border:1px dashed var(--amber);color:var(--amber);font-size:.95rem}
+h1{font-weight:400;font-size:clamp(2.4rem,7vw,4.6rem);line-height:1.05;letter-spacing:-.02em;margin:2.2rem 0 .6rem;max-width:18ch}
+.count{color:var(--mute);margin:0 0 2.4rem}
+.controls{display:grid;gap:1.6rem;margin-bottom:3rem}
+.legend{display:flex;flex-wrap:wrap;gap:.6rem 1.6rem}
+.tog{background:none;border:0;padding:.2rem 0;display:flex;align-items:center;gap:.7rem}
+.tog[aria-pressed="false"]{opacity:.38}
+.sw{display:inline-block;width:2.2rem;border-top:3px solid var(--cyan)}
+.sw.retrospective{border-top-style:dashed;border-color:var(--amber)}
+.sw.unknown{border-top-style:dotted;border-color:var(--mute)}
+.strip{display:flex;align-items:flex-end;gap:6px;height:84px;border-bottom:1px solid var(--line)}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;color:var(--mute);font-size:.8rem}
+.col.off{opacity:.25}
+.bar{width:100%;background:var(--cyan);min-height:2px}
+.ylab{height:1.3rem;margin-top:.3rem}
+.range{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;color:var(--mute);font-size:.95rem}
+.range label{display:grid;gap:.2rem}
+.range input{width:100%;accent-color:var(--amber)}
+.timeline{animation:scan 1.4s ease-out both}
+@keyframes scan{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.year,.row{display:grid;grid-template-columns:8rem 1fr;column-gap:1.5rem}
+.year .n{text-align:right;font-size:3rem;line-height:1;padding-top:1.4rem}
+.year .rule{border-left:3px solid var(--line);min-height:2.2rem}
+.when{text-align:right;color:var(--mute);font-size:.95rem;padding-top:.3rem}
+.what{border-left:3px solid var(--cyan);padding:0 0 1.6rem 1.4rem}
+.what.retrospective{border-left-style:dashed;border-left-color:var(--amber)}
+.what.unknown{border-left-style:dotted;border-left-color:var(--mute)}
+.stmt{background:none;border:0;padding:0;text-align:left;font-size:1.15rem;line-height:1.45}
+.stmt:hover{color:var(--cyan)}
+.stmt::after{content:" +";color:var(--mute)}
+.stmt[aria-expanded="true"]::after{content:" \2212"}
+.meta{margin:.25rem 0 0;color:var(--mute);font-size:.9rem}
+.panel{margin-top:.8rem;padding:.9rem 1.1rem;background:var(--ground2);animation:open .18s ease-out}
+@keyframes open{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.panel blockquote{margin:0 0 .7rem;font-style:italic;max-width:60ch}
+.panel p{margin:.15rem 0;font-size:.92rem;color:var(--mute)}
+.shelf{margin-top:3rem;padding-top:1.4rem;border-top:1px solid var(--line)}
+.shelf h2{font-weight:400;font-size:1.5rem;margin:0 0 .3rem}
+.shelf>p{color:var(--mute);margin:0 0 1.4rem;max-width:56ch}
+.empty{color:var(--mute);padding:2rem 0}
+@media (max-width:640px){
+ .year,.row{grid-template-columns:1fr}
+ .year .n,.when{text-align:left}
+ .year .n{font-size:2.4rem}
+ .what,.year .rule{margin-left:.3rem}
+}
+@media (prefers-reduced-motion:reduce){.timeline,.panel{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span>Internet Time Machine</span>
+    <button class="load" id="loadBtn" type="button">Load your data</button>
+    <input type="file" id="file" accept=".json,application/json" multiple hidden>
+  </div>
+  <p class="banner" id="banner" hidden></p>
+  <h1 id="topic"></h1>
+  <p class="count" id="count"></p>
+  <section class="controls" aria-label="Filters">
+    <div class="legend" id="legend"></div>
+    <div>
+      <div class="strip" id="strip" aria-hidden="true"></div>
+      <div class="range">
+        <label>From <output id="fromOut"></output><input type="range" id="from"></label>
+        <label>To <output id="toOut"></output><input type="range" id="to"></label>
+      </div>
+    </div>
+  </section>
+  <main>
+    <div class="timeline" id="timeline"></div>
+    <section class="shelf" id="shelf" hidden>
+      <h2>Undated claims</h2>
+      <p>These sources describe the event but do not say when it happened, so the system leaves the date empty instead of guessing.</p>
+      <div id="undated"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const KINDS = {
+  contemporaneous: "Written at the time",
+  retrospective: "Written in hindsight",
+  unknown: "Timing unclear"
+};
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+// Demo data uses the same shape as data/processed/events.json and sources.json.
+const DEMO = {
+  sources: [
+    {id:"s1",title:"REALM: Retrieval-Augmented Language Model Pre-Training",publisher:"arXiv",published_at:"2020-02-10",url:"https://arxiv.org/abs/2002.08909"},
+    {id:"s2",title:"Dense Passage Retrieval for Open-Domain Question Answering",publisher:"arXiv",published_at:"2020-04-10",url:"https://arxiv.org/abs/2004.04906"},
+    {id:"s3",title:"Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",publisher:"arXiv",published_at:"2020-05-22",url:"https://arxiv.org/abs/2005.11401"},
+    {id:"s4",title:"Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",publisher:"arXiv",published_at:"2023-10-17",url:"https://arxiv.org/abs/2310.11511"},
+    {id:"s5",title:"Retrieval-Augmented Generation for Large Language Models: A Survey",publisher:"arXiv",published_at:"2023-12-18",url:"https://arxiv.org/abs/2312.10997"},
+    {id:"s6",title:"From Local to Global: A Graph RAG Approach to Query-Focused Summarization",publisher:"arXiv",published_at:"2024-04-24",url:"https://arxiv.org/abs/2404.16130"},
+    {id:"s7",title:"A blog post about RAG products",publisher:"example.com",published_at:null,url:"https://example.com"}
+  ],
+  events: [
+    {id:"e1",source_id:"s1",topic:"Retrieval-Augmented Generation",statement:"REALM pre-trains a language model that retrieves documents from a corpus while it learns.",event_date:"2020-02-01",event_date_precision:"month",evidence_kind:"contemporaneous",evidence_span:"[demo text] The paper introduces retrieval into language model pre-training.",evidence_verified:true},
+    {id:"e2",source_id:"s2",topic:"Retrieval-Augmented Generation",statement:"Dense Passage Retrieval shows that learned dense vectors can beat keyword retrieval for open-domain question answering.",event_date:"2020-04-01",event_date_precision:"month",evidence_kind:"contemporaneous",evidence_span:"[demo text] Dense retrieval outperforms a strong BM25 baseline.",evidence_verified:true},
+    {id:"e3",source_id:"s3",topic:"Retrieval-Augmented Generation",statement:"The RAG paper combines a retriever with a text generator and names the approach Retrieval-Augmented Generation.",event_date:"2020-05-22",event_date_precision:"day",evidence_kind:"contemporaneous",evidence_span:"[demo text] We explore a general-purpose fine-tuning recipe for retrieval-augmented generation.",evidence_verified:true},
+    {id:"e4",source_id:"s4",topic:"Retrieval-Augmented Generation",statement:"Self-RAG trains a model to decide when to retrieve and to critique its own output.",event_date:"2023-10-01",event_date_precision:"month",evidence_kind:"contemporaneous",evidence_span:"[demo text] Self-RAG learns to retrieve on demand and reflect on retrieved passages.",evidence_verified:true},
+    {id:"e5",source_id:"s5",topic:"Retrieval-Augmented Generation",statement:"A survey groups RAG systems into naive, advanced and modular paradigms.",event_date:"2023-12-01",event_date_precision:"month",evidence_kind:"retrospective",evidence_span:"[demo text] The survey traces the progression from naive to advanced to modular RAG.",evidence_verified:true},
+    {id:"e6",source_id:"s6",topic:"Retrieval-Augmented Generation",statement:"GraphRAG builds a knowledge graph from documents to answer questions about a whole corpus.",event_date:"2024-04-01",event_date_precision:"month",evidence_kind:"contemporaneous",evidence_span:"[demo text] Graph RAG uses an LLM-derived graph index for global questions.",evidence_verified:true},
+    {id:"e7",source_id:"s7",topic:"Retrieval-Augmented Generation",statement:"Vendors began selling managed RAG services.",event_date:null,event_date_precision:null,evidence_kind:"unknown",evidence_span:"[demo text] Several vendors now offer managed retrieval services.",evidence_verified:true}
+  ]
+};
+
+const state = {events:[], sources:new Map(), kinds:new Set(Object.keys(KINDS)), from:0, to:0, min:0, max:0};
+const $ = s => document.querySelector(s);
+
+function el(tag, cls, text){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+const yearOf = e => Number(e.event_date.slice(0,4));
+const kindOf = e => KINDS[e.evidence_kind] ? e.evidence_kind : "unknown";
+
+function fmtDate(e){
+  if (!e.event_date) return "Date unknown";
+  const [y,m,d] = e.event_date.split("-").map(Number);
+  if (e.event_date_precision === "year") return String(y);
+  if (e.event_date_precision === "month") return MONTHS[m-1] + " " + y;
+  return d + " " + MONTHS[m-1] + " " + y;
+}
+
+function load(data, demo){
+  state.events = data.events || [];
+  state.sources = new Map((data.sources || []).map(s => [s.id, s]));
+  const years = state.events.filter(e => e.event_date).map(yearOf);
+  state.min = years.length ? Math.min(...years) : new Date().getFullYear();
+  state.max = years.length ? Math.max(...years) : state.min;
+  state.from = state.min; state.to = state.max;
+  for (const id of ["from","to"]){ const r = $("#"+id); r.min = state.min; r.max = state.max; r.step = 1; }
+  $("#from").value = state.from; $("#to").value = state.to;
+  const b = $("#banner");
+  b.hidden = !demo;
+  b.textContent = demo ? "Showing demo data. Choose Load your data and select events.json and sources.json from data/processed/." : "";
+  const counts = {};
+  state.events.forEach(e => counts[e.topic] = (counts[e.topic] || 0) + 1);
+  $("#topic").textContent = Object.keys(counts).sort((a,b) => counts[b]-counts[a])[0] || "No topic yet";
+  render();
+}
+
+function renderLegend(){
+  const box = $("#legend");
+  box.replaceChildren();
+  for (const k of Object.keys(KINDS)){
+    const b = el("button","tog");
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(state.kinds.has(k)));
+    b.append(el("span","sw "+k), el("span","",KINDS[k]));
+    b.onclick = () => { state.kinds.has(k) ? state.kinds.delete(k) : state.kinds.add(k); render(); };
+    box.append(b);
+  }
+}
+
+function renderStrip(){
+  const strip = $("#strip");
+  strip.replaceChildren();
+  const counts = {};
+  state.events.filter(e => e.event_date && state.kinds.has(kindOf(e))).forEach(e => counts[yearOf(e)] = (counts[yearOf(e)] || 0) + 1);
+  const peak = Math.max(1, ...Object.values(counts));
+  const span = state.max - state.min;
+  for (let y = state.min; y <= state.max; y++){
+    const col = el("div","col" + (y < state.from || y > state.to ? " off" : ""));
+    const bar = el("div","bar");
+    bar.style.height = ((counts[y] || 0) / peak * 100) + "%";
+    if (!counts[y]) bar.style.height = "2px";
+    const showLabel = span <= 12 || y === state.min || y === state.max || y % 5 === 0;
+    col.append(bar, el("div","ylab", showLabel ? String(y) : ""));
+    strip.append(col);
+  }
+}
+
+function eventRow(e){
+  const kind = kindOf(e);
+  const row = el("article","row");
+  row.append(el("div","when",fmtDate(e)));
+  const what = el("div","what "+kind);
+  const src = state.sources.get(e.source_id);
+  const btn = el("button","stmt",e.statement);
+  btn.type = "button";
+  btn.setAttribute("aria-expanded","false");
+  const panel = el("div","panel");
+  panel.hidden = true;
+  panel.append(el("blockquote","",e.evidence_span));
+  if (src){
+    const p = el("p","");
+    p.append("Source: ");
+    if (/^https?:\/\//.test(src.url)){
+      const a = el("a","",src.title); a.href = src.url; a.target = "_blank"; a.rel = "noopener noreferrer"; p.append(a);
+    } else p.append(src.title);
+    panel.append(p);
+    panel.append(el("p","","Source published: " + (src.published_at || "date not found")));
+  }
+  panel.append(el("p","","Event date precision: " + (e.event_date_precision || "not stated")));
+  panel.append(el("p","", e.evidence_verified ? "The quote above was found in the source text." : "The quote was not found in the source text."));
+  btn.onclick = () => {
+    const open = btn.getAttribute("aria-expanded") === "true";
+    btn.setAttribute("aria-expanded", String(!open));
+    panel.hidden = open;
+  };
+  what.append(btn, el("p","meta", KINDS[kind] + (src ? ", " + (src.publisher || src.title) : "")), panel);
+  row.append(what);
+  return row;
+}
+
+function render(){
+  renderLegend();
+  renderStrip();
+  $("#fromOut").textContent = state.from;
+  $("#toOut").textContent = state.to;
+  const ok = e => state.kinds.has(kindOf(e));
+  const dated = state.events.filter(e => e.event_date && ok(e) && yearOf(e) >= state.from && yearOf(e) <= state.to)
+                            .sort((a,b) => a.event_date.localeCompare(b.event_date));
+  const undated = state.events.filter(e => !e.event_date && ok(e));
+  const nSources = new Set(state.events.map(e => e.source_id)).size;
+  $("#count").textContent = state.events.length + " events from " + nSources + " sources, " + state.min + " to " + state.max;
+
+  const tl = $("#timeline");
+  tl.replaceChildren();
+  if (!dated.length){
+    tl.append(el("p","empty","No dated events match. Widen the year range or switch an evidence type back on."));
+  }
+  let last = null;
+  for (const e of dated){
+    const y = yearOf(e);
+    if (y !== last){
+      const yr = el("div","year");
+      yr.append(el("div","n",String(y)), el("div","rule"));
+      tl.append(yr); last = y;
+    }
+    tl.append(eventRow(e));
+  }
+  const shelf = $("#shelf");
+  shelf.hidden = !undated.length;
+  $("#undated").replaceChildren(...undated.map(eventRow));
+}
+
+$("#from").addEventListener("input", e => { state.from = Math.min(+e.target.value, state.to); e.target.value = state.from; render(); });
+$("#to").addEventListener("input", e => { state.to = Math.max(+e.target.value, state.from); e.target.value = state.to; render(); });
+
+$("#loadBtn").onclick = () => $("#file").click();
+$("#file").addEventListener("change", async ev => {
+  const data = {events:[], sources:[]};
+  for (const f of ev.target.files){
+    try {
+      const arr = JSON.parse(await f.text());
+      if (Array.isArray(arr) && arr[0] && "statement" in arr[0]) data.events = arr;
+      else if (Array.isArray(arr) && arr[0] && "url" in arr[0]) data.sources = arr;
+    } catch (err) { console.warn("Could not read " + f.name, err); }
+  }
+  if (data.events.length) load(data, false);
+  else { const b = $("#banner"); b.hidden = false; b.textContent = "That file has no events. Select events.json (and sources.json) from data/processed/."; }
+});
+
+// Later, when FastAPI serves this page, /api/timeline returns {events, sources}.
+fetch("/api/timeline").then(r => r.ok ? r.json() : Promise.reject()).then(d => load(d, false)).catch(() => load(DEMO, true));
+</script>
+</body>
+</html>

@@ -9,13 +9,17 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.165.1",
+    "fastembed>=0.9.1",
     "langchain>=1.5.2",
     "langchain-google-genai>=4.5.4",
     "langchain-groq>=1.2.1",
     "langgraph>=1.2.25",
     "langsmith>=0.16.8",
+    "pgvector>=0.5.1",
+    "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.1.10",
     "tavily-python>=0.8.5",
     "trafilatura>=2.4.0",
     "uvicorn>=0.55.0",

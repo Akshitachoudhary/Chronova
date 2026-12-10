@@ -1,0 +1,17 @@
+# Project root. Start with: docker compose up -d
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: itm_db
+    environment:
+      POSTGRES_USER: itm
+      POSTGRES_PASSWORD: itm
+      POSTGRES_DB: itm
+    ports:
+      - "5433:5432"
+    volumes:
+      - itm_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  itm_pgdata:

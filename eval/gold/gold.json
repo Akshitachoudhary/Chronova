@@ -1,0 +1,23 @@
+[
+  {
+    "id": "g1",
+    "question": "When was Retrieval-Augmented Generation introduced?",
+    "keywords": ["retrieval-augmented generation"],
+    "expected_date": "2020-05-22",
+    "note": "EXAMPLE. Source: the arXiv RAG paper (Lewis et al.). Replace/extend after you read your sources."
+  },
+  {
+    "id": "g2",
+    "question": "When was ChatGPT introduced, according to the blog source?",
+    "keywords": ["chatgpt"],
+    "expected_date": "2022",
+    "note": "EXAMPLE. The blog only says 'end of 2022', so the gold answer is year precision. Gold records what the SOURCE supports."
+  },
+  {
+    "id": "g3",
+    "question": "When did Cache Augmented Generation emerge, according to the blog source?",
+    "keywords": ["cache augmented"],
+    "expected_date": null,
+    "note": "EXAMPLE of an unknown date: the source gives no date, so the correct output is null."
+  }
+]

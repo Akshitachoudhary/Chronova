@@ -1,0 +1,43 @@
+{
+  "summary": {
+    "gold_items": 3,
+    "event_recall": 0.667,
+    "date_accuracy_among_found_dated": 0.0,
+    "false_precision": 1,
+    "wrong_date": 0,
+    "date_missing": 0,
+    "invented_date_for_unknown": 0,
+    "correct_unknown": 1,
+    "pairwise_order_accuracy": null
+  },
+  "items": [
+    {
+      "id": "g1",
+      "question": "When was Retrieval-Augmented Generation introduced?",
+      "expected": "2020-05-22",
+      "found": false,
+      "verdict": "missed"
+    },
+    {
+      "id": "g2",
+      "question": "When was ChatGPT introduced, according to the blog source?",
+      "expected": "2022",
+      "found": true,
+      "predicted": [
+        "2022-12-01 (month)",
+        "2022-12-01 (month)"
+      ],
+      "verdict": "false_precision"
+    },
+    {
+      "id": "g3",
+      "question": "When did Cache Augmented Generation emerge, according to the blog source?",
+      "expected": null,
+      "found": true,
+      "verdict": "correct_unknown",
+      "predicted": [
+        null
+      ]
+    }
+  ]
+}

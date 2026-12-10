@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -222,7 +222,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-=======
+
 # Environment
 .venv/
 .env
@@ -246,4 +246,4 @@ __pycache__/
 # Local databases and vector stores
 *.db
 chroma_db/
->>>>>>> 76989bc (First Commit)
+
